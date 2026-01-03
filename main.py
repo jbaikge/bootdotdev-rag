@@ -1,20 +1,28 @@
-import os
+import argparse
 from dotenv import load_dotenv
 from google import genai
+import os
 
 
 MODEL = "gemini-2.5-flash"
-PROMPT = "Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum."
 
 
 def main():
     load_dotenv()
+
+    parser = argparse.ArgumentParser(description="Chatbot")
+    parser.add_argument("prompt", type=str, help="User prompt")
+    args = parser.parse_args()
+
     api_key = os.environ.get("GEMINI_API_KEY")
     if api_key is None:
         raise RuntimeError("GEMINI_API_KEY not found")
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(model=MODEL, contents=PROMPT)
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=args.prompt
+    )
 
     if response.usage_metadata is None:
         raise RuntimeError("usage metadata is missing")
