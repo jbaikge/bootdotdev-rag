@@ -4,6 +4,8 @@ from google import genai
 from google.genai import types
 import os
 
+from prompts import system_prompt
+
 
 MODEL = "gemini-2.5-flash"
 
@@ -29,6 +31,7 @@ def main():
     response = client.models.generate_content(
         model=MODEL,
         contents=messages,
+        config=types.GenerateContentConfig(system_instruction=system_prompt),
     )
 
     if args.verbose:
