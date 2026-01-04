@@ -1,10 +1,12 @@
 import argparse
+import os
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-import os
 
 from prompts import system_prompt
+from functions.call_function import available_functions
 
 
 MODEL = "gemini-2.5-flash"
@@ -28,10 +30,14 @@ def main():
     ]
 
     client = genai.Client(api_key=api_key)
+    config = types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        tools=[available_functions],
+    )
     response = client.models.generate_content(
         model=MODEL,
         contents=messages,
-        config=types.GenerateContentConfig(system_instruction=system_prompt),
+        config=config,
     )
 
     if args.verbose:
@@ -43,7 +49,12 @@ def main():
         print(f"Prompt tokens: {meta.prompt_token_count}")
         print(f"Response tokens: {meta.candidates_token_count}")
 
-    print(response.text)
+    # If there are function calls, there will not be text (supposedly)
+    if response.function_calls is None:
+        print(response.text)
+    else:
+        for f in response.function_calls:
+            print(f"Calling function: {f.name}({f.args})")
 
 
 if __name__ == "__main__":
