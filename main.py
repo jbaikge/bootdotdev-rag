@@ -34,26 +34,32 @@ def main():
         system_instruction=system_prompt,
         tools=[available_functions],
     )
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=messages,
-        config=config,
-    )
 
-    if args.verbose:
-        if response.usage_metadata is None:
-            raise RuntimeError("usage metadata is missing")
+    for _ in range(20):
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=messages,
+            config=config,
+        )
 
-        meta = response.usage_metadata
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {meta.prompt_token_count}")
-        print(f"Response tokens: {meta.candidates_token_count}")
+        for candidate in response.candidates or []:
+            messages.append(candidate.content)
 
-    # If there are function calls, there will not be text (supposedly)
-    function_results = []
-    if response.function_calls is None:
-        print(response.text)
-    else:
+        if args.verbose:
+            if response.usage_metadata is None:
+                raise RuntimeError("usage metadata is missing")
+
+            meta = response.usage_metadata
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {meta.prompt_token_count}")
+            print(f"Response tokens: {meta.candidates_token_count}")
+
+        # If there are function calls, there will not be text (supposedly)
+        if response.function_calls is None:
+            print(response.text)
+            return
+
+        function_results = []
         for f in response.function_calls:
             function_call_result = call_function(f, args.verbose)
             if len(function_call_result.parts) == 0:
@@ -68,6 +74,11 @@ def main():
             function_results.append(part)
             if args.verbose:
                 print(f"-> {part.function_response.response}")
+
+        messages.append(types.Content(role="user", parts=function_results))
+
+    print("reached maximum iterations")
+    exit(1)
 
 
 if __name__ == "__main__":
