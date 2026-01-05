@@ -6,7 +6,7 @@ from google import genai
 from google.genai import types
 
 from prompts import system_prompt
-from functions.call_function import available_functions
+from functions.call_function import available_functions, call_function
 
 
 MODEL = "gemini-2.5-flash"
@@ -50,11 +50,24 @@ def main():
         print(f"Response tokens: {meta.candidates_token_count}")
 
     # If there are function calls, there will not be text (supposedly)
+    function_results = []
     if response.function_calls is None:
         print(response.text)
     else:
         for f in response.function_calls:
-            print(f"Calling function: {f.name}({f.args})")
+            function_call_result = call_function(f, args.verbose)
+            if len(function_call_result.parts) == 0:
+                raise RuntimeError("empty result parts")
+
+            part = function_call_result.parts[0]
+            if part.function_response is None:
+                raise RuntimeError("empty function response")
+            if part.function_response.response is None:
+                raise RuntimeError("empty function response response")
+
+            function_results.append(part)
+            if args.verbose:
+                print(f"-> {part.function_response.response}")
 
 
 if __name__ == "__main__":
